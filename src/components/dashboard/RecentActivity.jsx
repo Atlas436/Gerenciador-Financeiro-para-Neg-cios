@@ -1,40 +1,47 @@
 import { ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
 import Card from '../ui/Card';
 import StatusBadge from '../ui/StatusBadge';
-import { formatCurrency, formatDate } from '../../utils/format';
+import { formatCurrency, formatDate, compareByDueDate } from '../../utils/format';
 import { deriveStatus } from '../../utils/status';
+import { inPeriod } from '../../utils/summary';
 
-export default function RecentActivity({ incomes, expenses }) {
+export default function RecentActivity({ incomes, expenses, period }) {
   const merged = [
-    ...incomes.map((i) => ({
-      id: `in-${i.id}`,
-      label: i.cliente,
-      detail: i.servico,
-      valor: i.valor,
-      dataVencimento: i.dataVencimento,
-      status: deriveStatus(i),
-      kind: 'entrada',
-    })),
-    ...expenses.map((e) => ({
-      id: `ex-${e.id}`,
-      label: e.profissional,
-      detail: e.categoria,
-      valor: e.valor,
-      dataVencimento: e.dataVencimento,
-      status: deriveStatus(e),
-      kind: 'saida',
-    })),
+    ...incomes
+      .filter((i) => inPeriod(i.dataVencimento, period.month, period.year))
+      .map((i) => ({
+        id: `in-${i.id}`,
+        label: i.cliente,
+        detail: i.servico,
+        valor: i.valor,
+        dataVencimento: i.dataVencimento,
+        semVencimento: i.semVencimento,
+        status: deriveStatus(i),
+        kind: 'entrada',
+      })),
+    ...expenses
+      .filter((e) => inPeriod(e.dataVencimento, period.month, period.year))
+      .map((e) => ({
+        id: `ex-${e.id}`,
+        label: e.profissional,
+        detail: e.categoria === 'Outro' && e.categoriaDescricao ? e.categoriaDescricao : e.categoria,
+        valor: e.valor,
+        dataVencimento: e.dataVencimento,
+        semVencimento: e.semVencimento,
+        status: deriveStatus(e),
+        kind: 'saida',
+      })),
   ]
-    .sort((a, b) => (a.dataVencimento < b.dataVencimento ? 1 : -1))
+    .sort(compareByDueDate)
     .slice(0, 8);
 
   return (
     <Card>
       <h3 className="font-heading mb-4 text-lg font-bold text-emerald-950">
-        Atividade recente
+        Atividade do período
       </h3>
       {merged.length === 0 ? (
-        <p className="text-sm text-slate-400">Nenhum lançamento cadastrado ainda.</p>
+        <p className="text-sm text-slate-400">Nenhum lançamento neste período.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-slate-100">
           {merged.map((item) => (
@@ -53,7 +60,8 @@ export default function RecentActivity({ incomes, expenses }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-slate-700">{item.label}</p>
                 <p className="truncate text-xs text-slate-400">
-                  {item.detail} · vence {formatDate(item.dataVencimento)}
+                  {item.detail} ·{' '}
+                  {item.semVencimento ? 'sem vencimento' : `vence ${formatDate(item.dataVencimento)}`}
                 </p>
               </div>
               <p

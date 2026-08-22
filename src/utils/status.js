@@ -6,13 +6,14 @@ import { todayISO } from './format';
  */
 export const deriveStatus = (record) => {
   if (record.status === 'pago') return 'pago';
+  if (record.semVencimento) return 'pendente';
   const today = todayISO();
   if (record.dataVencimento && record.dataVencimento < today) return 'atrasado';
   return 'pendente';
 };
 
 export const isDueToday = (record) =>
-  record.status !== 'pago' && record.dataVencimento === todayISO();
+  record.status !== 'pago' && !record.semVencimento && record.dataVencimento === todayISO();
 
 export const STATUS_META = {
   pago: {

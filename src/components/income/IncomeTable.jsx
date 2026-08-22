@@ -38,7 +38,13 @@ export default function IncomeTable({ incomes, onMarkPaid, onEdit, onDelete }) {
                 <td className="px-4 py-3 text-slate-500">{income.servico || '—'}</td>
                 <td className="px-4 py-3 font-bold text-brand-700">{formatCurrency(income.valor)}</td>
                 <td className="px-4 py-3 text-slate-500">{income.formaPagamento}</td>
-                <td className="px-4 py-3 text-slate-500">{formatDate(income.dataVencimento)}</td>
+                <td className="px-4 py-3 text-slate-500">
+                  {income.semVencimento ? (
+                    <span className="italic text-slate-400">Sem vencimento</span>
+                  ) : (
+                    formatDate(income.dataVencimento)
+                  )}
+                </td>
                 <td className="px-4 py-3 text-slate-500">{formatDate(income.dataPagamento)}</td>
                 <td className="px-4 py-3">
                   <StatusBadge status={status} />

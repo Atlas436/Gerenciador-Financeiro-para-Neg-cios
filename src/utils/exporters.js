@@ -3,13 +3,20 @@ import { deriveStatus } from './status';
 
 const STATUS_LABEL = { pago: 'Pago', pendente: 'Pendente', atrasado: 'Atrasado' };
 
+const dueDateLabel = (record) => (record.semVencimento ? 'Sem vencimento' : formatDate(record.dataVencimento));
+
+const categoriaLabel = (expense) =>
+  expense.categoria === 'Outro' && expense.categoriaDescricao
+    ? `Outro: ${expense.categoriaDescricao}`
+    : expense.categoria;
+
 const incomeRows = (incomes) =>
   incomes.map((i) => ({
     Cliente: i.cliente,
     Serviço: i.servico || '',
     'Valor (R$)': Number(i.valor || 0),
     'Forma de Pagamento': i.formaPagamento,
-    'Data de Vencimento': formatDate(i.dataVencimento),
+    'Data de Vencimento': dueDateLabel(i),
     'Data de Pagamento': formatDate(i.dataPagamento),
     Status: STATUS_LABEL[deriveStatus(i)],
   }));
@@ -17,9 +24,9 @@ const incomeRows = (incomes) =>
 const expenseRows = (expenses) =>
   expenses.map((e) => ({
     'Profissional/Fornecedor': e.profissional,
-    Categoria: e.categoria,
+    Categoria: categoriaLabel(e),
     'Valor (R$)': Number(e.valor || 0),
-    'Data de Vencimento': formatDate(e.dataVencimento),
+    'Data de Vencimento': dueDateLabel(e),
     'Data de Pagamento': formatDate(e.dataPagamento),
     Status: STATUS_LABEL[deriveStatus(e)],
     Comprovante: e.comprovante ? e.comprovante.name : '',
@@ -83,7 +90,7 @@ export const exportToPDF = async (incomes, expenses, summary, period) => {
       i.cliente,
       i.servico || '',
       formatCurrency(i.valor),
-      formatDate(i.dataVencimento),
+      dueDateLabel(i),
       STATUS_LABEL[deriveStatus(i)],
     ]),
     theme: 'striped',
@@ -101,9 +108,9 @@ export const exportToPDF = async (incomes, expenses, summary, period) => {
     head: [['Profissional/Fornecedor', 'Categoria', 'Valor', 'Vencimento', 'Status']],
     body: expenses.map((e) => [
       e.profissional,
-      e.categoria,
+      categoriaLabel(e),
       formatCurrency(e.valor),
-      formatDate(e.dataVencimento),
+      dueDateLabel(e),
       STATUS_LABEL[deriveStatus(e)],
     ]),
     theme: 'striped',

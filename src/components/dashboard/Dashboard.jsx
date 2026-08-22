@@ -27,7 +27,7 @@ export default function Dashboard() {
 
       <SummaryCards summary={summary} />
 
-      <RecentActivity incomes={incomes} expenses={expenses} />
+      <RecentActivity incomes={incomes} expenses={expenses} period={period} />
     </div>
   );
 }

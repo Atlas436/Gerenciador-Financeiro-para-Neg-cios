@@ -6,6 +6,7 @@ import Button from '../ui/Button';
 import ExpenseTable from './ExpenseTable';
 import ExpenseForm from './ExpenseForm';
 import { deriveStatus } from '../../utils/status';
+import { compareByDueDate } from '../../utils/format';
 
 const FILTERS = [
   { id: 'todos', label: 'Todos' },
@@ -34,7 +35,7 @@ export default function ExpenseSection() {
           e.profissional.toLowerCase().includes(term) || e.categoria?.toLowerCase().includes(term)
         );
       })
-      .sort((a, b) => (a.dataVencimento < b.dataVencimento ? 1 : -1));
+      .sort(compareByDueDate);
   }, [expenses, filter, search]);
 
   const handleSave = (data) => {

@@ -1,6 +1,6 @@
 import { todayISO } from './format';
 
-const inPeriod = (isoDate, month, year) => {
+export const inPeriod = (isoDate, month, year) => {
   if (!isoDate) return false;
   const [y, m] = isoDate.split('-').map(Number);
   return y === year && m - 1 === month;
@@ -33,19 +33,19 @@ export const getAlerts = (incomes, expenses) => {
 
   const dueToday = [
     ...incomes
-      .filter((i) => i.status !== 'pago' && i.dataVencimento === today)
+      .filter((i) => i.status !== 'pago' && !i.semVencimento && i.dataVencimento === today)
       .map((i) => ({ id: i.id, label: i.cliente, valor: i.valor, kind: 'entrada' })),
     ...expenses
-      .filter((e) => e.status !== 'pago' && e.dataVencimento === today)
+      .filter((e) => e.status !== 'pago' && !e.semVencimento && e.dataVencimento === today)
       .map((e) => ({ id: e.id, label: e.profissional, valor: e.valor, kind: 'saida' })),
   ];
 
   const overdue = [
     ...incomes
-      .filter((i) => i.status !== 'pago' && i.dataVencimento < today)
+      .filter((i) => i.status !== 'pago' && !i.semVencimento && i.dataVencimento < today)
       .map((i) => ({ id: i.id, label: i.cliente, valor: i.valor, kind: 'entrada', dataVencimento: i.dataVencimento })),
     ...expenses
-      .filter((e) => e.status !== 'pago' && e.dataVencimento < today)
+      .filter((e) => e.status !== 'pago' && !e.semVencimento && e.dataVencimento < today)
       .map((e) => ({ id: e.id, label: e.profissional, valor: e.valor, kind: 'saida', dataVencimento: e.dataVencimento })),
   ];
 

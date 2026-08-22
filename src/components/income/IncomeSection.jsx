@@ -6,6 +6,7 @@ import Button from '../ui/Button';
 import IncomeTable from './IncomeTable';
 import IncomeForm from './IncomeForm';
 import { deriveStatus } from '../../utils/status';
+import { compareByDueDate } from '../../utils/format';
 
 const FILTERS = [
   { id: 'todos', label: 'Todos' },
@@ -32,7 +33,7 @@ export default function IncomeSection() {
         if (!term) return true;
         return i.cliente.toLowerCase().includes(term) || i.servico?.toLowerCase().includes(term);
       })
-      .sort((a, b) => (a.dataVencimento < b.dataVencimento ? 1 : -1));
+      .sort(compareByDueDate);
   }, [incomes, filter, search]);
 
   const handleSave = (data) => {

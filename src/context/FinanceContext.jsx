@@ -22,7 +22,10 @@ export function FinanceProvider({ children }) {
   useEffect(() => saveToStorage('expenses', expenses), [expenses]);
 
   const addIncome = (income) =>
-    setIncomes((prev) => [...prev, { id: crypto.randomUUID(), dataPagamento: null, status: 'pendente', ...income }]);
+    setIncomes((prev) => [
+      ...prev,
+      { id: crypto.randomUUID(), dataPagamento: null, status: 'pendente', semVencimento: false, ...income },
+    ]);
 
   const updateIncome = (id, patch) =>
     setIncomes((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
@@ -35,7 +38,15 @@ export function FinanceProvider({ children }) {
   const addExpense = (expense) =>
     setExpenses((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), dataPagamento: null, status: 'pendente', comprovante: null, ...expense },
+      {
+        id: crypto.randomUUID(),
+        dataPagamento: null,
+        status: 'pendente',
+        semVencimento: false,
+        comprovante: null,
+        categoriaDescricao: '',
+        ...expense,
+      },
     ]);
 
   const updateExpense = (id, patch) =>

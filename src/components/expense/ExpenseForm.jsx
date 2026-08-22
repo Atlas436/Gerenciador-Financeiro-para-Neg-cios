@@ -9,8 +9,10 @@ import { todayISO } from '../../utils/format';
 const EMPTY = {
   profissional: '',
   categoria: 'Custo Fixo',
+  categoriaDescricao: '',
   valor: '',
   dataVencimento: todayISO(),
+  semVencimento: false,
   status: 'pendente',
   comprovante: null,
 };
@@ -23,6 +25,24 @@ export default function ExpenseForm({ initial, onSave, onClose }) {
   const fileInputRef = useRef(null);
 
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const handleCategoriaChange = (e) => {
+    const categoria = e.target.value;
+    setForm((prev) => ({
+      ...prev,
+      categoria,
+      categoriaDescricao: categoria === 'Outro' ? prev.categoriaDescricao : '',
+    }));
+  };
+
+  const toggleSemVencimento = (e) => {
+    const semVencimento = e.target.checked;
+    setForm((prev) => ({
+      ...prev,
+      semVencimento,
+      dataVencimento: semVencimento ? '' : prev.dataVencimento || todayISO(),
+    }));
+  };
 
   const handleFile = (e) => {
     const file = e.target.files?.[0];
@@ -48,6 +68,7 @@ export default function ExpenseForm({ initial, onSave, onClose }) {
     onSave({
       ...form,
       valor: Number(form.valor),
+      dataVencimento: form.semVencimento ? null : form.dataVencimento,
       dataPagamento: form.status === 'pago' ? form.dataPagamento || todayISO() : null,
     });
   };
@@ -66,7 +87,7 @@ export default function ExpenseForm({ initial, onSave, onClose }) {
         </Field>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Categoria">
-            <select className={inputClasses} value={form.categoria} onChange={set('categoria')}>
+            <select className={inputClasses} value={form.categoria} onChange={handleCategoriaChange}>
               {EXPENSE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -87,15 +108,37 @@ export default function ExpenseForm({ initial, onSave, onClose }) {
             />
           </Field>
         </div>
+        {form.categoria === 'Outro' && (
+          <Field label="Descreva a categoria">
+            <input
+              className={inputClasses}
+              value={form.categoriaDescricao}
+              onChange={set('categoriaDescricao')}
+              placeholder="Ex: Equipamento novo"
+            />
+          </Field>
+        )}
         <div className="grid grid-cols-2 gap-4">
           <Field label="Data de vencimento">
-            <input
-              required
-              type="date"
-              className={inputClasses}
-              value={form.dataVencimento}
-              onChange={set('dataVencimento')}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                required={!form.semVencimento}
+                disabled={form.semVencimento}
+                type="date"
+                className={`${inputClasses} min-w-0 flex-1 disabled:opacity-50`}
+                value={form.dataVencimento || ''}
+                onChange={set('dataVencimento')}
+              />
+              <label className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                <input
+                  type="checkbox"
+                  className="h-3.5 w-3.5 rounded border-slate-300 accent-coral-500"
+                  checked={form.semVencimento}
+                  onChange={toggleSemVencimento}
+                />
+                Sem vencimento
+              </label>
+            </div>
           </Field>
           <Field label="Status">
             <select className={inputClasses} value={form.status} onChange={set('status')}>

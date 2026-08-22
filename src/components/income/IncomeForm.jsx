@@ -11,6 +11,7 @@ const EMPTY = {
   valor: '',
   formaPagamento: 'PIX',
   dataVencimento: todayISO(),
+  semVencimento: false,
   status: 'pendente',
 };
 
@@ -19,12 +20,22 @@ export default function IncomeForm({ initial, onSave, onClose }) {
 
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
+  const toggleSemVencimento = (e) => {
+    const semVencimento = e.target.checked;
+    setForm((prev) => ({
+      ...prev,
+      semVencimento,
+      dataVencimento: semVencimento ? '' : prev.dataVencimento || todayISO(),
+    }));
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.cliente.trim() || !form.valor) return;
     onSave({
       ...form,
       valor: Number(form.valor),
+      dataVencimento: form.semVencimento ? null : form.dataVencimento,
       dataPagamento: form.status === 'pago' ? form.dataPagamento || todayISO() : null,
     });
   };
@@ -74,13 +85,25 @@ export default function IncomeForm({ initial, onSave, onClose }) {
         </div>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Data de vencimento">
-            <input
-              required
-              type="date"
-              className={inputClasses}
-              value={form.dataVencimento}
-              onChange={set('dataVencimento')}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                required={!form.semVencimento}
+                disabled={form.semVencimento}
+                type="date"
+                className={`${inputClasses} min-w-0 flex-1 disabled:opacity-50`}
+                value={form.dataVencimento || ''}
+                onChange={set('dataVencimento')}
+              />
+              <label className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                <input
+                  type="checkbox"
+                  className="h-3.5 w-3.5 rounded border-slate-300 accent-brand-500"
+                  checked={form.semVencimento}
+                  onChange={toggleSemVencimento}
+                />
+                Sem vencimento
+              </label>
+            </div>
           </Field>
           <Field label="Status">
             <select className={inputClasses} value={form.status} onChange={set('status')}>

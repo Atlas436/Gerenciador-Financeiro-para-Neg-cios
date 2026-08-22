@@ -5,14 +5,8 @@ import Card from '../ui/Card';
 import Button from '../ui/Button';
 import PeriodFilter from '../dashboard/PeriodFilter';
 import SummaryCards from '../dashboard/SummaryCards';
-import { computeSummary } from '../../utils/summary';
+import { computeSummary, inPeriod } from '../../utils/summary';
 import { exportToExcel, exportToPDF } from '../../utils/exporters';
-
-const inPeriod = (isoDate, month, year) => {
-  if (!isoDate) return false;
-  const [y, m] = isoDate.split('-').map(Number);
-  return y === year && m - 1 === month;
-};
 
 export default function ReportsSection() {
   const { incomes, expenses } = useFinance();

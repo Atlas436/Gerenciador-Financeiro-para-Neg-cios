@@ -35,12 +35,23 @@ export default function ExpenseTable({ expenses, onMarkPaid, onEdit, onDelete })
                   {expense.profissional}
                 </td>
                 <td className="px-4 py-3">
-                  <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-500">
-                    {expense.categoria}
+                  <span
+                    className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-500"
+                    title={expense.categoria === 'Outro' ? expense.categoriaDescricao : undefined}
+                  >
+                    {expense.categoria === 'Outro' && expense.categoriaDescricao
+                      ? `Outro: ${expense.categoriaDescricao}`
+                      : expense.categoria}
                   </span>
                 </td>
                 <td className="px-4 py-3 font-bold text-coral-600">{formatCurrency(expense.valor)}</td>
-                <td className="px-4 py-3 text-slate-500">{formatDate(expense.dataVencimento)}</td>
+                <td className="px-4 py-3 text-slate-500">
+                  {expense.semVencimento ? (
+                    <span className="italic text-slate-400">Sem vencimento</span>
+                  ) : (
+                    formatDate(expense.dataVencimento)
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   <StatusBadge status={status} />
                 </td>
