@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-heading: "Quicksand", "Plus Jakarta Sans", system-ui, sans-serif;
+
+  --color-cream-50: #fffdf7;
+  --color-cream-100: #fdf7ec;
+  --color-cream-200: #faeed9;
+
+  --color-brand-50: #effcf6;
+  --color-brand-100: #d6f7e8;
+  --color-brand-200: #aeeed4;
+  --color-brand-300: #7ce0bd;
+  --color-brand-400: #45cba0;
+  --color-brand-500: #22b088;
+  --color-brand-600: #158f70;
+  --color-brand-700: #13735c;
+  --color-brand-800: #135c4a;
+  --color-brand-900: #124c3e;
+
+  --color-coral-50: #fff3ee;
+  --color-coral-100: #ffe4d7;
+  --color-coral-200: #ffc6ae;
+  --color-coral-300: #ff9d78;
+  --color-coral-400: #fb7a4e;
+  --color-coral-500: #f2582a;
+  --color-coral-600: #de3f14;
+
+  --color-sun-50: #fffaeb;
+  --color-sun-100: #fef0c7;
+  --color-sun-200: #fde28a;
+  --color-sun-300: #fbcd4c;
+  --color-sun-400: #f7b428;
+  --color-sun-500: #e8960f;
+
+  --color-sky-50: #eff9ff;
+  --color-sky-100: #dcf1ff;
+  --color-sky-200: #b3e3ff;
+  --color-sky-300: #7bceff;
+  --color-sky-400: #3fb3fb;
+  --color-sky-500: #1795e6;
+
+  --radius-blob: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  --shadow-soft: 0 1px 2px rgba(20, 60, 50, 0.04), 0 12px 28px -8px rgba(20, 60, 50, 0.16);
+  --shadow-pop: 0 2px 4px rgba(20, 60, 50, 0.06), 0 20px 40px -12px rgba(20, 60, 50, 0.22);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background: var(--color-cream-100);
+    color: #2c3b36;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+  }
+
+  ::selection {
+    background: var(--color-brand-200);
+    color: var(--color-brand-900);
+  }
+}
+
+@layer utilities {
+  .blob {
+    border-radius: var(--radius-blob);
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: var(--color-brand-200);
+    border-radius: 999px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(10px, -14px) scale(1.03); }
+}
+.animate-float-slow {
+  animation: float-slow 9s ease-in-out infinite;
+}
+
+@keyframes float-slower {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-14px, 12px) scale(1.05); }
+}
+.animate-float-slower {
+  animation: float-slower 12s ease-in-out infinite;
+}
