@@ -4,6 +4,6 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/gerenciador-financeiro-para-neg-cios/',
+  base: '/Gerenciador-Financeiro-para-Neg-cios/',
   plugins: [react(), tailwindcss()],
 })
