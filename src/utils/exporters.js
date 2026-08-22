@@ -42,42 +42,6 @@ export const exportToExcel = async (incomes, expenses, summary, period) => {
   XLSX.writeFile(workbook, `relatorio-financeiro-${period.year}-${period.month + 1}.xlsx`);
 };
 
-const toCsvValue = (value) => {
-  const str = String(value ?? '');
-  return /[",\n;]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
-};
-
-const rowsToCsv = (rows) => {
-  if (rows.length === 0) return '';
-  const headers = Object.keys(rows[0]);
-  const lines = [headers.join(',')];
-  rows.forEach((row) => {
-    lines.push(headers.map((h) => toCsvValue(row[h])).join(','));
-  });
-  return lines.join('\n');
-};
-
-export const exportToCSV = (incomes, expenses, summary, period) => {
-  const parts = [
-    '"RESUMO"',
-    rowsToCsv(summaryRows(summary, period)),
-    '',
-    '"ENTRADAS"',
-    rowsToCsv(incomeRows(incomes)),
-    '',
-    '"SAÍDAS"',
-    rowsToCsv(expenseRows(expenses)),
-  ];
-  const csvContent = '﻿' + parts.join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `relatorio-financeiro-${period.year}-${period.month + 1}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
-};
-
 export const exportToPDF = async (incomes, expenses, summary, period) => {
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
     import('jspdf'),

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { FileSpreadsheet, FileText, Sheet } from 'lucide-react';
+import { FileSpreadsheet, FileText } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import PeriodFilter from '../dashboard/PeriodFilter';
 import SummaryCards from '../dashboard/SummaryCards';
 import { computeSummary } from '../../utils/summary';
-import { exportToExcel, exportToCSV, exportToPDF } from '../../utils/exporters';
+import { exportToExcel, exportToPDF } from '../../utils/exporters';
 
 const inPeriod = (isoDate, month, year) => {
   if (!isoDate) return false;
@@ -50,14 +50,7 @@ export default function ReportsSection() {
             icon={FileSpreadsheet}
             onClick={() => exportToExcel(periodIncomes, periodExpenses, summary, period)}
           >
-            Exportar para Excel (.xlsx)
-          </Button>
-          <Button
-            icon={Sheet}
-            variant="secondary"
-            onClick={() => exportToCSV(periodIncomes, periodExpenses, summary, period)}
-          >
-            Exportar para Google Sheets (CSV)
+            Exportar para Excel / Google Sheets (.xlsx)
           </Button>
           <Button
             icon={FileText}
