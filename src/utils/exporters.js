@@ -10,44 +10,200 @@ const categoriaLabel = (expense) =>
     ? `Outro: ${expense.categoriaDescricao}`
     : expense.categoria;
 
-const incomeRows = (incomes) =>
-  incomes.map((i) => ({
-    Cliente: i.cliente,
-    Serviço: i.servico || '',
-    'Valor (R$)': Number(i.valor || 0),
-    'Forma de Pagamento': i.formaPagamento,
-    'Data de Vencimento': dueDateLabel(i),
-    'Data de Pagamento': formatDate(i.dataPagamento),
-    Status: STATUS_LABEL[deriveStatus(i)],
-  }));
+// ---------------------------------------------------------------------------
+// Excel (.xlsx) — planilha estilizada com exceljs
+// ---------------------------------------------------------------------------
 
-const expenseRows = (expenses) =>
-  expenses.map((e) => ({
-    'Profissional/Fornecedor': e.profissional,
-    Categoria: categoriaLabel(e),
-    'Valor (R$)': Number(e.valor || 0),
-    'Data de Vencimento': dueDateLabel(e),
-    'Data de Pagamento': formatDate(e.dataPagamento),
-    Status: STATUS_LABEL[deriveStatus(e)],
-    Comprovante: e.comprovante ? e.comprovante.name : '',
-  }));
+const COLORS = {
+  brand: 'FF158F70',
+  brandDark: 'FF13735C',
+  brandLight: 'FFEAF7F1',
+  coral: 'FFDE3F14',
+  sun: 'FFB8760A',
+  border: 'FFE3E1D9',
+  white: 'FFFFFFFF',
+  gray: 'FF8A8A80',
+};
 
-const summaryRows = (summary, period) => [
-  { Indicador: 'Período', Valor: `${monthLabel(period.month)} ${period.year}` },
-  { Indicador: 'Total Recebido', Valor: formatCurrency(summary.totalRecebido) },
-  { Indicador: 'Total a Receber', Valor: formatCurrency(summary.totalAReceber) },
-  { Indicador: 'Total de Despesas', Valor: formatCurrency(summary.totalDespesas) },
-  { Indicador: 'Saldo Líquido', Valor: formatCurrency(summary.saldoLiquido) },
-];
+const STATUS_COLORS = { pago: COLORS.brand, pendente: COLORS.sun, atrasado: COLORS.coral };
+
+const CURRENCY_FORMAT = '"R$" #,##0.00';
+const DATE_FORMAT = 'dd/mm/yyyy';
+
+const thinBorder = { style: 'thin', color: { argb: COLORS.border } };
+const allBorders = { top: thinBorder, left: thinBorder, bottom: thinBorder, right: thinBorder };
+
+const toExcelDate = (isoDate) => {
+  if (!isoDate) return null;
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+const styleHeaderRow = (row, fillColor) => {
+  row.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: COLORS.white }, size: 11 };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillColor } };
+    cell.alignment = { vertical: 'middle' };
+    cell.border = allBorders;
+  });
+  row.height = 22;
+};
+
+const styleDataRow = (row, isEven) => {
+  row.eachCell((cell) => {
+    cell.border = allBorders;
+    cell.alignment = { vertical: 'middle' };
+    if (isEven) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.brandLight } };
+  });
+};
+
+const setDueDateCell = (cell, record) => {
+  if (record.semVencimento) {
+    cell.value = 'Sem vencimento';
+    cell.font = { italic: true, color: { argb: COLORS.gray } };
+  } else {
+    cell.value = toExcelDate(record.dataVencimento);
+    cell.numFmt = DATE_FORMAT;
+  }
+};
+
+const setPaymentDateCell = (cell, isoDate) => {
+  if (isoDate) {
+    cell.value = toExcelDate(isoDate);
+    cell.numFmt = DATE_FORMAT;
+  } else {
+    cell.value = '—';
+  }
+};
+
+const setStatusCell = (cell, statusKey) => {
+  cell.value = STATUS_LABEL[statusKey];
+  cell.font = { bold: true, color: { argb: STATUS_COLORS[statusKey] } };
+};
+
+const buildResumoSheet = (workbook, summary, period) => {
+  const sheet = workbook.addWorksheet('Resumo');
+  sheet.columns = [{ width: 22 }, { width: 20 }];
+
+  sheet.mergeCells('A1:B1');
+  const title = sheet.getCell('A1');
+  title.value = `Relatório Financeiro — ${monthLabel(period.month)} ${period.year}`;
+  title.font = { bold: true, size: 14, color: { argb: COLORS.white } };
+  title.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.brandDark } };
+  title.alignment = { vertical: 'middle', horizontal: 'left' };
+  sheet.getRow(1).height = 30;
+
+  const header = sheet.addRow(['Indicador', 'Valor']);
+  styleHeaderRow(header, COLORS.brand);
+
+  const rows = [
+    ['Total Recebido', summary.totalRecebido],
+    ['Total a Receber', summary.totalAReceber],
+    ['Total de Despesas', summary.totalDespesas],
+    ['Saldo Líquido', summary.saldoLiquido],
+  ];
+
+  rows.forEach(([label, value], i) => {
+    const row = sheet.addRow([label, value]);
+    styleDataRow(row, i % 2 === 0);
+    row.getCell(2).numFmt = CURRENCY_FORMAT;
+    if (label === 'Saldo Líquido') {
+      row.eachCell((cell) => {
+        cell.font = { bold: true, color: { argb: value < 0 ? COLORS.coral : COLORS.brandDark } };
+      });
+    }
+  });
+};
+
+const buildIncomeSheet = (workbook, incomes) => {
+  const sheet = workbook.addWorksheet('Entradas');
+  sheet.columns = [
+    { header: 'Cliente', width: 26 },
+    { header: 'Serviço', width: 26 },
+    { header: 'Valor (R$)', width: 16 },
+    { header: 'Forma de Pagamento', width: 18 },
+    { header: 'Data de Vencimento', width: 18 },
+    { header: 'Data de Pagamento', width: 18 },
+    { header: 'Status', width: 14 },
+  ];
+  styleHeaderRow(sheet.getRow(1), COLORS.brand);
+  sheet.autoFilter = 'A1:G1';
+  sheet.views = [{ state: 'frozen', ySplit: 1 }];
+
+  incomes.forEach((income, i) => {
+    const row = sheet.addRow([income.cliente, income.servico || '', Number(income.valor || 0), income.formaPagamento]);
+    row.getCell(3).numFmt = CURRENCY_FORMAT;
+    setDueDateCell(row.getCell(5), income);
+    setPaymentDateCell(row.getCell(6), income.dataPagamento);
+    setStatusCell(row.getCell(7), deriveStatus(income));
+    styleDataRow(row, i % 2 === 0);
+  });
+};
+
+const buildExpenseSheet = (workbook, expenses) => {
+  const sheet = workbook.addWorksheet('Saídas');
+  sheet.columns = [
+    { header: 'Profissional/Fornecedor', width: 28 },
+    { header: 'Categoria', width: 24 },
+    { header: 'Valor (R$)', width: 16 },
+    { header: 'Data de Vencimento', width: 18 },
+    { header: 'Data de Pagamento', width: 18 },
+    { header: 'Status', width: 14 },
+    { header: 'Comprovante', width: 22 },
+  ];
+  styleHeaderRow(sheet.getRow(1), COLORS.coral);
+  sheet.autoFilter = 'A1:G1';
+  sheet.views = [{ state: 'frozen', ySplit: 1 }];
+
+  expenses.forEach((expense, i) => {
+    const row = sheet.addRow([
+      expense.profissional,
+      categoriaLabel(expense),
+      Number(expense.valor || 0),
+      undefined,
+      undefined,
+      undefined,
+      expense.comprovante ? expense.comprovante.name : '',
+    ]);
+    row.getCell(3).numFmt = CURRENCY_FORMAT;
+    setDueDateCell(row.getCell(4), expense);
+    setPaymentDateCell(row.getCell(5), expense.dataPagamento);
+    setStatusCell(row.getCell(6), deriveStatus(expense));
+    styleDataRow(row, i % 2 === 0);
+  });
+};
+
+const downloadBlob = (buffer, filename, mimeType) => {
+  const blob = new Blob([buffer], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+};
 
 export const exportToExcel = async (incomes, expenses, summary, period) => {
-  const XLSX = await import('xlsx');
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(summaryRows(summary, period)), 'Resumo');
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(incomeRows(incomes)), 'Entradas');
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(expenseRows(expenses)), 'Saídas');
-  XLSX.writeFile(workbook, `relatorio-financeiro-${period.year}-${period.month + 1}.xlsx`);
+  const { default: ExcelJS } = await import('exceljs');
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Finanças+';
+  workbook.created = new Date();
+
+  buildResumoSheet(workbook, summary, period);
+  buildIncomeSheet(workbook, incomes);
+  buildExpenseSheet(workbook, expenses);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  downloadBlob(
+    buffer,
+    `relatorio-financeiro-${period.year}-${period.month + 1}.xlsx`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  );
 };
+
+// ---------------------------------------------------------------------------
+// PDF
+// ---------------------------------------------------------------------------
 
 export const exportToPDF = async (incomes, expenses, summary, period) => {
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
